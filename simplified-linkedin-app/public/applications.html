@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applications - Simplified LinkedIn</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        select, button { margin: 4px 0; }
+    </style>
+</head>
+<body>
+    <h1>Applications</h1>
+    <a href="index.html">Back to Home</a>
+    <h2>Apply to Job</h2>
+    <form id="applyForm">
+        <select id="userSelect" required>
+            <option value="">Select User</option>
+        </select>
+        <select id="jobSelect" required>
+            <option value="">Select Job</option>
+        </select>
+        <button type="submit">Apply</button>
+    </form>
+    <h2>Applications List</h2>
+    <ul id="applicationsList"></ul>
+
+    <script>
+        const apiBase = '/api';
+
+        // Load users and jobs for selects
+        async function loadSelects() {
+            try {
+                const [usersRes, jobsRes] = await Promise.all([
+                    fetch(`${apiBase}/users`),
+                    fetch(`${apiBase}/jobs`)
+                ]);
+                const users = await usersRes.json();
+                const jobs = await jobsRes.json();
+
+                const userSelect = document.getElementById('userSelect');
+                users.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user._id;
+                    option.textContent = user.name;
+                    userSelect.appendChild(option);
+                });
+
+                const jobSelect = document.getElementById('jobSelect');
+                jobs.forEach(job => {
+                    const option = document.createElement('option');
+                    option.value = job._id;
+                    option.textContent = job.title;
+                    jobSelect.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading selects');
+            }
+        }
+
+        // Apply to job
+        document.getElementById('applyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userId = document.getElementById('userSelect').value;
+            const jobId = document.getElementById('jobSelect').value;
+            try {
+                const response = await fetch(`${apiBase}/applications`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, jobId })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    alert('Applied!');
+                    loadApplications();
+                } else {
+                    alert(result.error);
+                }
+            } catch (error) {
+                alert('Error applying');
+            }
+        });
+
+        // Load applications
+        async function loadApplications() {
+            try {
+                const response = await fetch(`${apiBase}/applications`);
+                const applications = await response.json();
+                const list = document.getElementById('applicationsList');
+                list.innerHTML = applications.map(app => `<li>${app.userId.name} applied to ${app.jobId.title} - Status: ${app.status}</li>`).join('');
+            } catch (error) {
+                console.error('Error loading applications');
+            }
+        }
+
+        loadSelects();
+        loadApplications();
+    </script>
+</body>
+</html>

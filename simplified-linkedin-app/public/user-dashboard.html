@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - Simplified LinkedIn</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 16px; }
+        nav, .content { margin-bottom: 16px; }
+        .job-card, .list-group-item { border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+        button { margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav>
+        <div>
+            <a class="navbar-brand" href="#">User Dashboard</a>
+            <div id="navbarNav">
+                <ul>
+                    <li class="nav-item">
+                        <span class="nav-link" id="userName"></span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="showSection('applications')">My Applications</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html" onclick="logout()">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="content">
+        <!-- Jobs Section -->
+        <div id="jobs-section" class="section">
+            <h2>Available Jobs</h2>
+            <div id="jobsList"></div>
+        </div>
+
+        <!-- My Applications Section -->
+        <div id="applications-section" class="section" style="display:none;">
+            <h2>My Applications</h2>
+            <div id="myApplicationsList"></div>
+        </div>
+    </div>
+
+    <script>
+        const apiBase = '/api';
+        let currentUserId = localStorage.getItem('userId');
+        let currentUserRole = localStorage.getItem('userRole');
+        let currentUserName = localStorage.getItem('userName');
+
+        if (currentUserRole !== 'user') {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('userName').textContent = 'Welcome, ' + currentUserName;
+
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+            document.getElementById(section + '-section').style.display = 'block';
+            
+            if (section === 'jobs') loadJobs();
+            if (section === 'applications') loadMyApplications();
+        }
+
+        function logout() {
+            localStorage.removeItem('userId');
+            localStorage.removeItem('userRole');
+            localStorage.removeItem('userName');
+        }
+
+        // Load Jobs
+        async function loadJobs() {
+            try {
+                const response = await fetch(`${apiBase}/jobs`);
+                const jobs = await response.json();
+                const list = document.getElementById('jobsList');
+                list.innerHTML = jobs.map(job => `
+                    <div class="job-card">
+                        <h5>${job.title}</h5>
+                        <p>${job.description}</p>
+                        <p>
+                            <strong>${job.company}</strong> | <strong>${job.location}</strong>
+                        </p>
+                        <p><strong>Salary:</strong> $${job.salary}</p>
+                        <button onclick="applyToJob('${job._id}')">Apply Now</button>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading jobs');
+            }
+        }
+
+        // Apply to Job
+        async function applyToJob(jobId) {
+            try {
+                const response = await fetch(`${apiBase}/applications`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: currentUserId, jobId })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    alert('Application submitted!');
+                    loadJobs();
+                } else {
+                    alert(result.error);
+                }
+            } catch (error) {
+                alert('Error applying to job');
+            }
+        }
+
+        // Load My Applications
+        async function loadMyApplications() {
+            try {
+                const response = await fetch(`${apiBase}/applications`);
+                const applications = await response.json();
+                const myApps = applications.filter(app => app.userId._id === currentUserId);
+                const list = document.getElementById('myApplicationsList');
+                list.innerHTML = myApps.map(app => `
+                    <div class="list-group-item">
+                        <h5>${app.jobId.title}</h5>
+                        <p>${app.jobId.company} | ${app.jobId.location}</p>
+                        <p>Status: ${app.status.charAt(0).toUpperCase() + app.status.slice(1)}</p>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading applications');
+            }
+        }
+
+        loadJobs();
+    </script>
+</body>
+</html>

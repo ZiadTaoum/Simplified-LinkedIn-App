@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs - Simplified LinkedIn</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        input, button { margin: 4px 0; }
+    </style>
+</head>
+<body>
+    <h1>Jobs</h1>
+    <a href="index.html">Back to Home</a>
+    <h2>Create Job</h2>
+    <form id="createJobForm">
+        <input type="text" id="title" placeholder="Title" required>
+        <input type="text" id="description" placeholder="Description" required>
+        <input type="text" id="company" placeholder="Company" required>
+        <input type="text" id="location" placeholder="Location" required>
+        <input type="number" id="salary" placeholder="Salary" required>
+        <button type="submit">Create Job</button>
+    </form>
+    <h2>Jobs List</h2>
+    <ul id="jobsList"></ul>
+
+    <script>
+        const apiBase = '/api';
+
+        // Create job
+        document.getElementById('createJobForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const company = document.getElementById('company').value;
+            const location = document.getElementById('location').value;
+            const salary = parseInt(document.getElementById('salary').value);
+            try {
+                const response = await fetch(`${apiBase}/jobs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, description, company, location, salary })
+                });
+                const result = await response.json();
+                if (response.ok) {
+                    alert('Job created!');
+                    loadJobs();
+                } else {
+                    alert(result.error);
+                }
+            } catch (error) {
+                alert('Error creating job');
+            }
+        });
+
+        // Load jobs
+        async function loadJobs() {
+            try {
+                const response = await fetch(`${apiBase}/jobs`);
+                const jobs = await response.json();
+                const list = document.getElementById('jobsList');
+                list.innerHTML = jobs.map(job => `<li>${job.title} at ${job.company} - ${job.location} - $${job.salary}</li>`).join('');
+            } catch (error) {
+                console.error('Error loading jobs');
+            }
+        }
+
+        loadJobs();
+    </script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Simplified LinkedIn</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 16px; }
+        nav, .sidebar, .content { margin-bottom: 16px; }
+        .sidebar a { display: block; margin: 6px 0; }
+        .card { border: 1px solid #ccc; padding: 10px; margin-bottom: 12px; }
+        .row { display: block; }
+        input, textarea, button { margin: 4px 0; }
+        ul { padding-left: 18px; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav>
+        <div>
+            <a class="navbar-brand" href="#">Admin Dashboard</a>
+            <div id="navbarNav">
+                <ul>
+                    <li class="nav-item">
+                        <span class="nav-link" id="userName"></span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html" onclick="logout()">Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div>
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <h5>Menu</h5>
+                <a href="#" onclick="showSection('jobs')">Manage Jobs</a>
+                <a href="#" onclick="showSection('applications')">View Applications</a>
+                <a href="#" onclick="showSection('users')">Manage Users</a>
+            </div>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Jobs Section -->
+                <div id="jobs-section" class="section" style="display:none;">
+                    <h2>Manage Jobs</h2>
+                    <div class="row">
+                        <div>
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">Create New Job</h5>
+                                    <form id="createJobForm">
+                                        <div>
+                                            <input type="text" id="jobTitle" placeholder="Job Title" required>
+                                        </div>
+                                        <div>
+                                            <textarea id="jobDescription" placeholder="Description" required></textarea>
+                                        </div>
+                                        <div>
+                                            <input type="text" id="jobCompany" placeholder="Company" required>
+                                        </div>
+                                        <div>
+                                            <input type="text" id="jobLocation" placeholder="Location" required>
+                                        </div>
+                                        <div>
+                                            <input type="number" id="jobSalary" placeholder="Salary" required>
+                                        </div>
+                                        <button type="submit">Create Job</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="card">
+                                <div class="card-body">
+                                    <h5 class="card-title">Jobs List</h5>
+                                    <ul id="jobsList"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Applications Section -->
+                <div id="applications-section" class="section" style="display:none;">
+                    <h2>View Applications</h2>
+                    <div class="card">
+                        <div class="card-body">
+                            <ul id="applicationsList"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Users Section -->
+                <div id="users-section" class="section" style="display:none;">
+                    <h2>Manage Users</h2>
+                    <div class="card">
+                        <div class="card-body">
+                            <ul id="usersList"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiBase = '/api';
+        let currentUserId = localStorage.getItem('userId');
+        let currentUserRole = localStorage.getItem('userRole');
+        let currentUserName = localStorage.getItem('userName');
+
+        if (currentUserRole !== 'admin') {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('userName').textContent = 'Welcome, ' + currentUserName;
+
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+            document.getElementById(section + '-section').style.display = 'block';
+            
+            if (section === 'jobs') loadJobs();
+            if (section === 'applications') loadApplications();
+            if (section === 'users') loadUsers();
+        }
+
+        function logout() {
+            localStorage.removeItem('userId');
+            localStorage.removeItem('userRole');
+            localStorage.removeItem('userName');
+        }
+
+        // Create Job
+        document.getElementById('createJobForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('jobTitle').value;
+            const description = document.getElementById('jobDescription').value;
+            const company = document.getElementById('jobCompany').value;
+            const location = document.getElementById('jobLocation').value;
+            const salary = parseInt(document.getElementById('jobSalary').value);
+            try {
+                const response = await fetch(`${apiBase}/jobs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, description, company, location, salary })
+                });
+                if (response.ok) {
+                    alert('Job created!');
+                    document.getElementById('createJobForm').reset();
+                    loadJobs();
+                } else {
+                    alert('Error creating job');
+                }
+            } catch (error) {
+                alert('Error creating job');
+            }
+        });
+
+        // Load Jobs
+        async function loadJobs() {
+            try {
+                const response = await fetch(`${apiBase}/jobs`);
+                const jobs = await response.json();
+                const list = document.getElementById('jobsList');
+                list.innerHTML = jobs.map(job => `
+                    <li>
+                        <strong>${job.title}</strong> - ${job.company} (${job.location}) - $${job.salary}
+                    </li>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading jobs');
+            }
+        }
+
+        // Load Applications
+        async function loadApplications() {
+            try {
+                const response = await fetch(`${apiBase}/applications`);
+                const applications = await response.json();
+                const list = document.getElementById('applicationsList');
+                list.innerHTML = applications.map(app => `
+                    <li>
+                        <strong>${app.userId.name}</strong> applied to <strong>${app.jobId.title}</strong>
+                        <span>${app.status}</span>
+                    </li>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading applications');
+            }
+        }
+
+        // Load Users
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${apiBase}/users`);
+                const users = await response.json();
+                const list = document.getElementById('usersList');
+                list.innerHTML = users.map(user => `
+                    <li>
+                        <strong>${user.name}</strong> (${user.email}) - <span>${user.role}</span>
+                    </li>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading users');
+            }
+        }
+
+        showSection('jobs');
+    </script>
+</body>
+</html>
